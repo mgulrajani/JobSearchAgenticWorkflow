@@ -1,1 +1,313 @@
-
+{
+  "name": "AI Job Application Agent v2",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3d902680-570c-4e90-b38d-923d1b0e3b37",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"jobTitle\": \"Junior Java Developer\",\n  \"company\": \"ABC Technologies\",\n  \"skills\": \"Java, Spring Boot, SQL\",\n  \"experience\": \"1-3 years\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "eb82d878-24b8-49da-872d-3bf442bc7e5e",
+      "name": "Job Feed"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"candidateName\": \"Muskaan Gulrajani\",\n  \"skills\": \"oracle ,c ,c++ java\",\n  \"careerGoal\": \"Entry Level  Developer\",\n  \"jobTitle\":\"Developer\",\n  \"experience\":\"2 years\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "9eeccb4c-cf5e-4c7e-8418-c2fd4e9c6979",
+      "name": "Candidate Profile"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a recruitment screening specialist.\n\nCandidate Profile:\n\n{{ $json.skills }}\n\nCareer Goal:\n\n{{ $json.careerGoal }}\n\nJob Details:\n\nTitle:\n{{ $json.jobTitle }}\n\nSkills:\n{{ $json.skills }}\n\nExperience:\n{{ $json.experience }}\n\nReturn ONLY valid JSON.\n\nExample:\n\n{\n  \"score\": 85,\n  \"apply\": true,\n  \"strengths\": [\"Java\",\"Spring Boot\"],\n  \"gaps\": [\"Docker\"]\n}\n\nDo not include explanations.\nDo not include markdown.\nDo not include ```json.\nReturn only JSON.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        512,
+        112
+      ],
+      "id": "445fd06e-e052-4c8b-b65e-4e5413da4f0d",
+      "name": "Job Scoring Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "llama3.2:latest",
+          "mode": "list",
+          "cachedResultName": "llama3.2:latest"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        608,
+        208
+      ],
+      "id": "dc61d62e-c7b4-45d7-86ed-eb7714c543ae",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "1dqrW7c3WtfVdxaS",
+          "name": "Ollamamodel"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = JSON.parse($json.text);\n\nreturn [{\n  json: {\n    ...response,\n    score: Number(response.score)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        144
+      ],
+      "id": "f4180ddd-370b-4625-91f9-fecffd176d9f",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "dbd202d6-c822-4dc6-ac89-3b8a195893f8",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        240,
+        192
+      ],
+      "id": "0e899c65-5d03-4cde-b6cc-22a875dcf527",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"status\": \"Rejected\",\n  \"reason\": \"Match score below threshold\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        352,
+        352
+      ],
+      "id": "4f1ddd0a-3727-45f0-a07b-ee5b230f954c",
+      "name": "Reject Application"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an experienced career coach.\n\nCandidate:\n\nName: Muskaan Gulrajani\n\nSkills:\nJava, Spring Boot, SQL, REST APIs, Git\n\nCareer Goal:\nEntry Level Java Developer\n\nJob Information:\n\nTitle:\n{{ $('Job Feed').item.json.jobTitle }}\n\nCompany:\n{{ $('Job Feed').item.json.company }}\n\nSkills Required:\n{{ $('Job Feed').item.json.skills }}\n\nWrite:\n\n1. Professional Application Email\n\n2. Cover Letter\n\nKeep it concise and personalised.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        720,
+        384
+      ],
+      "id": "9650c471-8e55-403d-9099-f788f563823d",
+      "name": "Cover Letter Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "llama3.2:latest",
+          "mode": "list",
+          "cachedResultName": "llama3.2:latest"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        656,
+        592
+      ],
+      "id": "94379829-ffc4-405e-95af-e3fd64bdf4a2",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "1dqrW7c3WtfVdxaS",
+          "name": "Ollamamodel"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Job Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Feed": {
+      "main": [
+        [
+          {
+            "node": "Candidate Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidate Profile": {
+      "main": [
+        [
+          {
+            "node": "Job Scoring Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Job Scoring Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Scoring Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Cover Letter Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Cover Letter Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "51a4674a-df7c-4236-9bb7-caeb7e4cd7a0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "12ef8077adc5902c1a86558b6f93af2a0c8bb28d74ebc198598a8467723bd00e"
+  },
+  "nodeGroups": [],
+  "id": "Ur5QmGxw7t4iTYvz",
+  "tags": [
+    {
+      "updatedAt": "2026-12-01T12:13:44.110Z",
+      "createdAt": "2026-12-01T12:13:44.110Z",
+      "id": "LAruiy4Q6noLzXfp",
+      "name": "Autonomous Decision"
+    },
+    {
+      "updatedAt": "2026-12-01T12:13:48.786Z",
+      "createdAt": "2026-12-01T12:13:48.786Z",
+      "id": "6VTxw3UQP8fVFCf4",
+      "name": "using if node"
+    }
+  ]
+}
